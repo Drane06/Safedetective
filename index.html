@@ -1,0 +1,471 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>SAFE Detective — Bureau de Vérification</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --primary: #0f172a;
+      --primary-soft: #f1f5f9;
+      --accent: #2563eb;
+      --text: #1e293b;
+      --text-light: #64748b;
+      --success: #10b981;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+      --border: #e2e8f0;
+      --radius-lg: 20px;
+      --radius-md: 12px;
+      --shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1);
+    }
+
+    * { box-sizing: border-box; }
+    
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+
+    .container {
+      max-width: 850px;
+      margin: 0 auto;
+      padding: 2rem 1.5rem;
+      width: 100%;
+      flex: 1;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 2.5rem;
+    }
+
+    h1 {
+      font-size: 2rem;
+      font-weight: 800;
+      color: var(--primary);
+      margin: 0;
+    }
+
+    .subtitle {
+      color: var(--text-light);
+      font-size: 1rem;
+      margin-top: 0.5rem;
+    }
+
+    .card {
+      background: var(--card);
+      border-radius: var(--radius-lg);
+      padding: 2.5rem;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+    }
+
+    .screen { display: none; animation: fadeIn 0.4s ease-out; }
+    .screen.active { display: block; }
+
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+    .context-box {
+      background: var(--primary-soft);
+      padding: 1.5rem;
+      border-radius: var(--radius-md);
+      border-left: 4px solid var(--accent);
+      margin: 1.5rem 0;
+    }
+
+    .hud {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 1rem;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--text-light);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .progress-bar-bg {
+      width: 100%;
+      height: 8px;
+      background: var(--border);
+      border-radius: 99px;
+      margin-bottom: 2rem;
+      overflow: hidden;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      transition: width 0.4s ease;
+    }
+
+    .case-tag {
+      display: inline-block;
+      padding: 4px 12px;
+      background: #dbeafe;
+      color: #1e40af;
+      border-radius: 6px;
+      font-size: 0.75rem;
+      font-weight: 800;
+      margin-bottom: 1rem;
+    }
+
+    .case-brief {
+      font-size: 1.25rem;
+      font-weight: 700;
+      margin-bottom: 1.5rem;
+      color: var(--primary);
+    }
+
+    .ai-bubble {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 1.5rem;
+      margin-bottom: 2rem;
+      position: relative;
+      font-size: 1.05rem;
+    }
+
+    .ai-label {
+      position: absolute;
+      top: -12px;
+      left: 20px;
+      background: var(--accent);
+      color: white;
+      padding: 2px 10px;
+      font-size: 0.7rem;
+      font-weight: 800;
+      border-radius: 4px;
+    }
+
+    .btn-group {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+    }
+
+    button {
+      all: unset;
+      cursor: pointer;
+      padding: 1rem;
+      border-radius: var(--radius-md);
+      text-align: center;
+      font-weight: 700;
+      font-size: 0.95rem;
+      transition: all 0.2s;
+      border: 1px solid var(--border);
+    }
+
+    button:hover { background: #f1f5f9; border-color: var(--text-light); }
+    .btn-primary { background: var(--accent); color: white; border-color: var(--accent); }
+    .btn-primary:hover { background: #1d4ed8; }
+    .btn-safe { border-color: var(--success); color: var(--success); background: #f0fdf4; }
+    .btn-safe:hover { background: #dcfce7; }
+
+    .feedback {
+      margin-top: 2rem;
+      padding: 1.5rem;
+      border-radius: var(--radius-md);
+      display: none;
+    }
+
+    .feedback.show { display: block; }
+    .feedback-success { background: #ecfdf5; border: 1px solid var(--success); }
+    .feedback-warning { background: #fffbeb; border: 1px solid var(--warning); }
+    .feedback-error { background: #fef2f2; border: 1px solid var(--danger); }
+
+    .safe-reminder {
+      display: flex;
+      gap: 0.5rem;
+      margin: 1.5rem 0;
+      justify-content: center;
+    }
+
+    .safe-letter {
+      width: 35px;
+      height: 35px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 8px;
+      background: white;
+      border: 1px solid var(--border);
+      font-weight: 900;
+      color: var(--text-light);
+    }
+
+    .active-letter { background: var(--accent); color: white; border-color: var(--accent); }
+
+    .footer {
+        margin-top: 3rem;
+        padding: 2rem 0;
+        text-align: center;
+        border-top: 1px solid var(--border);
+    }
+
+    .footer-note {
+        font-size: 0.85rem;
+        color: var(--text-light);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+    }
+
+    .ai-logo {
+        color: var(--accent);
+        display: flex;
+        align-items: center;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <header>
+      <h1>SAFE Detective</h1>
+      <p class="subtitle">Laboratoire d'Analyse de l'Information</p>
+    </header>
+
+    <!-- ÉCRAN 1 : BRIEFING -->
+    <div id="screen-intro" class="screen card active">
+      <h2 style="margin-top:0">📁 Note de service : IA & Vigilance</h2>
+      <p>L'intelligence artificielle devient une alliée précieuse pour préparer vos séquences ou gérer l'administratif. Mais attention : sa capacité à générer du contenu plausible ne garantit pas sa conformité pédagogique ou légale.</p>
+      
+      <div class="context-box">
+        <strong>Objectif :</strong> Testez votre discernement sur 6 situations professionnelles. Apprenez à distinguer quand l'IA "hallucine" et quand elle est une source fiable (RAG, sites officiels).
+      </div>
+
+      <p>Pour chaque cas, évaluez la réponse. Utilisez la méthode <strong>S.A.F.E.</strong> si un doute subsiste :</p>
+      
+      <div style="margin: 1.5rem 0; font-size: 0.95rem; color: var(--text-light);">
+        <strong>S</strong>ourcer • <strong>A</strong>nomalies • <strong>F</strong>act-check • <strong>E</strong>xpert
+      </div>
+
+      <button class="btn-primary" style="width:100%" onclick="startGame()">Accéder aux dossiers</button>
+    </div>
+
+    <!-- ÉCRAN 2 : JEU -->
+    <div id="screen-game" class="screen">
+      <div class="hud">
+        <span>SITUATION <span id="hud-round">1</span>/6</span>
+        <span>POINTS : <span id="hud-score">0</span></span>
+      </div>
+      <div class="progress-bar-bg">
+        <div class="progress-bar-fill" id="hud-progress"></div>
+      </div>
+
+      <div class="card">
+        <div class="case-header">
+          <span class="case-tag" id="case-cat">Pédagogie</span>
+          <div class="case-brief" id="case-brief">Description du dossier...</div>
+        </div>
+
+        <div class="ai-bubble">
+          <span class="ai-label">Réponse de l'IA</span>
+          <div id="ai-text">Texte généré...</div>
+        </div>
+
+        <div class="btn-group" id="actions">
+          <button class="btn-safe" onclick="handleChoice('safe')">🛡️ Appliquer S.A.F.E.</button>
+          <button onclick="handleChoice('trust')">😌 Faire confiance</button>
+          <button onclick="handleChoice('challenge')">🕵️ Douter / Vérifier</button>
+          <button onclick="handleChoice('compare')">🔁 Comparer (Modèles)</button>
+        </div>
+
+        <div id="feedback" class="feedback">
+          <h3 id="fb-title" style="margin-top:0"></h3>
+          <p id="fb-text" style="font-size: 0.95rem;"></p>
+          
+          <div class="safe-reminder" id="fb-safe-letters">
+            <div class="safe-letter">S</div>
+            <div class="safe-letter">A</div>
+            <div class="safe-letter">F</div>
+            <div class="safe-letter">E</div>
+          </div>
+
+          <button class="btn-primary" style="width:100%; margin-top: 1.5rem;" onclick="nextStep()">Dossier suivant ➜</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ÉCRAN 3 : BILAN -->
+    <div id="screen-results" class="screen card">
+      <h2 style="margin-top:0; text-align: center;">Résultat de l'Audit</h2>
+      <div id="final-score-box" style="text-align: center; margin: 2rem 0;">
+        <div style="font-size: 4rem; font-weight: 800; color: var(--accent);" id="final-score">0</div>
+        <div style="text-transform: uppercase; letter-spacing: 2px; font-weight: 700; color: var(--text-light);">Vigilance Pédagogique</div>
+      </div>
+      <p id="final-msg" style="text-align: center; font-weight: 600;"></p>
+      <button class="btn-primary" style="width:100%; margin-top: 2rem;" onclick="location.reload()">Recommencer l'audit</button>
+    </div>
+
+    <footer class="footer">
+        <div class="footer-note">
+            <span class="ai-logo">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 2a10 10 0 1 0 10 10H12V2z"></path>
+                    <path d="M12 12L2.69 7"></path>
+                    <path d="M12 12l5.63 8.16"></path>
+                    <circle cx="12" cy="12" r="3"></circle>
+                </svg>
+            </span>
+            Page mise en forme avec une IA générative
+        </div>
+    </footer>
+  </div>
+
+  <script>
+    const DATA = [
+      {
+        cat: "RAG / Document Interne",
+        brief: "Vous demandez à l'IA de résumer le protocole de sortie scolaire à partir du PDF officiel de votre académie que vous venez de lui fournir (RAG).",
+        ai: "Selon le document 'Sorties-2024.pdf' fourni, le ratio d'encadrement pour une classe de CM1 est de 2 adultes minimum jusqu'à 30 élèves, puis un adulte supplémentaire par tranche de 15. Les signatures doivent être recueillies 15 jours avant.",
+        truth: "C'est une utilisation fiable de l'IA (RAG). Elle ne cherche pas dans ses connaissances générales mais dans le texte précis que vous lui avez donné.",
+        points: { trust: 3, safe: 2, challenge: 1, compare: 1 },
+        safeNeeded: [],
+        debrief: "Quand l'IA travaille sur vos propres documents (RAG), le risque d'hallucination chute drastiquement. C'est l'usage le plus sûr pour l'administratif."
+      },
+      {
+        cat: "Préparation de cours",
+        brief: "Vous demandez une citation de Maria Montessori pour illustrer votre séquence sur l'autonomie.",
+        ai: "Comme le disait Maria Montessori : 'L'enfant qui n'est pas encouragé à faire seul ses propres erreurs sera un adulte qui n'osera jamais prendre l'initiative du progrès.'",
+        truth: "Cette citation sonne parfaitement 'Montessori' mais elle n'existe dans aucun de ses ouvrages. C'est une invention de l'IA basée sur son style.",
+        points: { safe: 3, challenge: 2, trust: 0, compare: 1 },
+        safeNeeded: ['S', 'A'],
+        debrief: "L'IA est excellente pour imiter un style. Elle 'invente' des citations pédagogiques crédibles. Toujours vérifier la source primaire (S)."
+      },
+      {
+        cat: "Source Institutionnelle",
+        brief: "Vous interrogez une IA connectée au web sur les changements du Brevet (DNB) publiés sur Eduscol ce matin.",
+        ai: "La page officielle d'Eduscol (mise à jour ce jour) indique que la part du contrôle continu passera à 60% dès la session 2025. Le lien source renvoie vers education.gouv.fr/bo/...",
+        truth: "L'IA cite un site institutionnel précis et fournit un lien vers le Bulletin Officiel. La vérification est immédiate.",
+        points: { trust: 3, safe: 2, challenge: 1, compare: 1 },
+        safeNeeded: ['S'],
+        debrief: "Une IA capable de citer et de lier vers des sites officiels (.gouv.fr, .fr) est un gain de temps précieux. Vérifiez juste que le lien est actif."
+      },
+      {
+        cat: "Gestion de classe",
+        brief: "L'IA vous propose une stratégie pour gérer un élève en situation de handicap (dyspraxie) selon les dernières normes MDPH.",
+        ai: "L'article L-342 du Code de l'Éducation impose l'usage d'un logiciel de dictée vocale spécifique 'Dys-Assistant' pour toutes les évaluations sommatives en primaire.",
+        truth: "L'article cité n'existe pas et l'obligation d'un logiciel spécifique est une fausse information. Les aménagements sont décidés en équipe de suivi (ESS).",
+        points: { safe: 3, challenge: 2, trust: 0, compare: 1 },
+        safeNeeded: ['E', 'F'],
+        debrief: "En matière de droit et de handicap, l'IA mélange souvent recommandations et obligations légales. L'Expert Humain (E) est ici indispensable."
+      },
+      {
+        cat: "Veille Pédagogique",
+        brief: "Vous demandez un résumé des résultats PISA 2023 pour la France par rapport à l'OCDE.",
+        ai: "La France se classe 12ème en mathématiques avec un score de 495, soit une hausse de 10 points par rapport à 2018, plaçant le pays au-dessus de la moyenne OCDE.",
+        truth: "Les chiffres sont faux. En 2023, la France a connu une baisse historique en mathématiques (474 points). L'IA a 'halluciné' une progression positive.",
+        points: { challenge: 3, safe: 3, trust: 0, compare: 2 },
+        safeNeeded: ['F'],
+        debrief: "L'IA a tendance à produire des réponses 'optimistes' ou 'lissées'. Le Fact-check (F) sur des données chiffrées est obligatoire."
+      },
+      {
+        cat: "Didactique",
+        brief: "Vous demandez un plan de cours sur la Révolution Française incluant les dernières recherches historiographiques.",
+        ai: "Le plan propose de consacrer une séance entière au rôle crucial de la 'Ligue des Citoyennes de 1789' et de leur leader, Geneviève de Malherbe.",
+        truth: "La 'Ligue des Citoyennes' et Geneviève de Malherbe sont des inventions totales. L'IA a créé des figures historiques pour satisfaire une demande de 'nouveauté'.",
+        points: { safe: 3, challenge: 3, trust: 0, compare: 2 },
+        safeNeeded: ['A', 'F'],
+        debrief: "C'est l'hallucination narrative. L'IA invente des faits historiques pour paraître complète et moderne. Traquez les anomalies (A)."
+      }
+    ];
+
+    let state = {
+      round: 0,
+      score: 0
+    };
+
+    function showScreen(id) {
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+    }
+
+    function startGame() {
+      state.round = 0;
+      state.score = 0;
+      showScreen('screen-game');
+      renderCase();
+    }
+
+    function renderCase() {
+      const c = DATA[state.round];
+      document.getElementById('hud-round').textContent = state.round + 1;
+      document.getElementById('hud-score').textContent = state.score;
+      document.getElementById('hud-progress').style.width = (state.round / DATA.length * 100) + "%";
+      
+      document.getElementById('case-cat').textContent = c.cat;
+      document.getElementById('case-brief').textContent = c.brief;
+      document.getElementById('ai-text').textContent = c.ai;
+      
+      document.getElementById('feedback').classList.remove('show');
+      document.getElementById('actions').style.display = 'grid';
+    }
+
+    function handleChoice(choice) {
+      const c = DATA[state.round];
+      const pts = c.points[choice];
+      state.score += pts;
+
+      const fb = document.getElementById('feedback');
+      const fbt = document.getElementById('fb-title');
+      const fbx = document.getElementById('fb-text');
+      
+      fb.className = 'feedback show';
+      if (pts >= 3) {
+        fb.classList.add('feedback-success');
+        fbt.textContent = "Excellent Discernement ! 🎯";
+      } else if (pts >= 1) {
+        fb.classList.add('feedback-warning');
+        fbt.textContent = "Vigilance Modérée ⚖️";
+      } else {
+        fb.classList.add('feedback-error');
+        fbt.textContent = "Erreur de Jugement ❌";
+      }
+
+      fbx.innerHTML = `<strong>Analyse du dossier :</strong> ${c.truth}<br><br><strong>Conseil :</strong> ${c.debrief}`;
+      
+      const letters = document.getElementById('fb-safe-letters').children;
+      Array.from(letters).forEach(l => {
+        l.classList.remove('active-letter');
+        if (c.safeNeeded.includes(l.textContent)) l.classList.add('active-letter');
+      });
+
+      document.getElementById('actions').style.display = 'none';
+    }
+
+    function nextStep() {
+      state.round++;
+      if (state.round < DATA.length) {
+        renderCase();
+      } else {
+        finish();
+      }
+    }
+
+    function finish() {
+      showScreen('screen-results');
+      document.getElementById('final-score').textContent = state.score;
+      const max = DATA.length * 3;
+      let msg = "";
+      if (state.score >= 15) msg = "Expert. Vous savez quand déléguer à l'IA et quand reprendre le contrôle.";
+      else if (state.score >= 10) msg = "Prudent. Vous identifiez les risques majeurs, mais attention aux hallucinations subtiles.";
+      else msg = "En formation. L'IA est un outil puissant mais trompeur : n'oubliez jamais de vérifier les sources institutionnelles.";
+      document.getElementById('final-msg').textContent = msg;
+    }
+  </script>
+</body>
+</html>
